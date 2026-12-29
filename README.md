@@ -33,6 +33,12 @@ Every run starts with a warm-up and ends with a cool-down. Runs of 5 and 10 minu
 | 5 minutes | 62 | 85 | 126 |
 | 10 minutes | 133 | 179 | 264 |
 
+## Camera score (beta)
+
+Tick **Camera score** before you start and the game checks whether you really jumped, ducked, stepped or punched. Stand where the camera sees your head, shoulders and arms.
+
+Detection uses [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) in your browser. The video is never recorded or uploaded. The library and model load from jsDelivr and Google the first time you turn it on. The camera needs `https` or `localhost`.
+
 ## Share the same run
 
 A seed always builds the same obstacles, so friends or a class can race through an identical run:
@@ -54,8 +60,10 @@ https://jumpduckrun.github.io/immersive-workout-game/?minutes=5&pace=hard&seed=4
 There is nothing to install or build. Download the repository and open `index.html`, or put the folder on any web host.
 
 - [`js/plan.js`](js/plan.js) builds the workout: levels, breaks and moves
+- [`js/pose.js`](js/pose.js) decides from body positions whether a move was made
+- [`js/camera.js`](js/camera.js) opens the camera and loads the pose model, only in camera mode
 - [`js/game.js`](js/game.js) draws the track on a canvas and makes the music and voice calls
-- `npm test` checks the plans (needs Node 20 or newer)
+- `npm test` checks the plans and the move detector (needs Node 20 or newer)
 
 Want another level name, move or world? Issues and pull requests are welcome.
 

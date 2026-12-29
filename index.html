@@ -55,6 +55,15 @@
 <main>
   <div id="stage" data-mode="idle">
     <canvas id="view" aria-hidden="true"></canvas>
+    <div class="layer camera">
+      <div class="word">Camera check</div>
+      <p id="cam-status" role="status"></p>
+      <p class="small">The video stays on your device. It is not recorded or uploaded.</p>
+      <div class="row">
+        <button class="btn" id="cam-skip" type="button">Play without camera</button>
+        <button class="btn quiet" data-menu type="button">Back</button>
+      </div>
+    </div>
 
     <div class="layer menu">
       <div class="menu-in">
@@ -82,6 +91,7 @@
           <div class="checks">
             <label><input type="checkbox" name="sound" checked>Music</label>
             <label><input type="checkbox" name="voice" checked>Voice calls</label>
+            <label><input type="checkbox" name="camera">Camera score (beta)</label>
           </div>
           <button class="btn" id="start" type="submit">Start workout</button>
         </form>
@@ -92,18 +102,21 @@
       <div class="hud-top">
         <div class="stat"><small>Time left</small><span id="hud-time">3:00</span></div>
         <div class="stat"><small>Level</small><span id="hud-level">Warm up</span></div>
-        <div class="stat"><small>Moves</small><span id="hud-moves">0</span></div>
+        <div class="stat"><small id="hud-moves-label">Moves</small><span id="hud-moves">0</span></div>
         <div class="tools">
           <button class="btn quiet" id="full" type="button">Full screen</button>
           <button class="btn quiet" id="pause" type="button">Pause</button>
         </div>
       </div>
       <div id="cue" data-move="rest">
+        <div class="word" id="verdict"></div>
         <div class="word" id="cue-word">Warm up</div>
         <div id="cue-note"></div>
         <div class="bar"><div id="cue-bar"></div></div>
       </div>
     </div>
+
+    <div id="cam-box"><video id="cam" muted playsinline></video><span id="cam-note"></span></div>
 
     <div class="layer paused">
       <div class="word">Paused</div>
@@ -115,7 +128,7 @@
 
     <div class="layer done">
       <div class="word">Finish!</div>
-      <p>You got through <strong id="done-moves">0</strong> moves in <strong id="done-minutes">3 minutes</strong>. Ready for a filmed mission? Midnight Express puts you on a runaway train.</p>
+      <p><strong id="done-result"></strong> Ready for a filmed mission? Midnight Express puts you on a runaway train.</p>
       <div class="row">
         <a class="btn" href="https://www.youtube.com/watch?v=RS16NU9ysAw">Play Midnight Express</a>
         <button class="btn quiet" id="again" type="button">Run again</button>
@@ -153,7 +166,7 @@
     <h2>Questions</h2>
     <div class="faq">
       <details><summary>Do I need any equipment?</summary><p>No. You need about two metres of clear floor and shoes with grip. A laptop or a TV browser is easier to follow than a phone.</p></details>
-      <details><summary>Does it track my body or use the camera?</summary><p>No. The screen calls the moves and you do them. The game has no camera, account or analytics of its own. Video thumbnails load from YouTube.</p></details>
+      <details><summary>Does it track my body or use the camera?</summary><p>Only if you turn on Camera score. Your browser then checks your moves on your own device, and the video is never recorded or uploaded. The tracking software itself loads from jsDelivr and Google. Without it, the screen calls the moves and you do them. There is no account and no analytics.</p></details>
       <details><summary>Can two people do the same run?</summary><p>Yes. Add a seed to the address and everyone gets the same obstacles: <code>?minutes=5&amp;pace=hard&amp;seed=42</code></p></details>
       <details><summary>Can I use it in class or at the gym?</summary><p>Yes. The code is open source under the MIT license, so you can also host your own copy. One-minute runs on Easy work well as a brain break.</p></details>
       <details><summary>Is it safe for me?</summary><p>Go at your own pace and swap jumps for a march if you need to. Stop if you feel pain or dizziness, and ask a doctor first if you have a health condition.</p></details>
@@ -164,6 +177,8 @@
   <p>Made by <a href="https://www.youtube.com/@jumpduckrun">Jump Duck Run</a>. The <a href="https://github.com/jumpduckrun/immersive-workout-game">source code is on GitHub</a>.</p>
 </footer>
 <script src="js/plan.js"></script>
+<script src="js/pose.js"></script>
+<script src="js/camera.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

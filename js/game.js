@@ -3,6 +3,8 @@
   'use strict';
 
   const { build, segmentAt, distanceAt, movesDone, random, PACES, LENGTHS, HIT_SPACING } = globalThis.WorkoutPlan;
+  const { Tracker, EARLY } = globalThis.WorkoutPose;
+  const camera = globalThis.WorkoutCamera;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
   const canvas = $('view');
@@ -37,7 +39,7 @@
   /* ---------- state ---------- */
   const demo = build({ minutes: 3, pace: 'medium', seed: 7 });
   let plan = demo;
-  let mode = 'idle'; // idle, running, paused, done
+  let mode = 'idle'; // idle, camera, running, paused, done
   let clock = 0;
   let last = 0;
   let demoClock = 27;
@@ -46,6 +48,18 @@
   let hitsPlayed = 0;
   let iceMix = 0;
   let lock = null;
+
+  // Camera mode
+  const video = $('cam');
+  const tracker = new Tracker();
+  let watching = false;
+  let attempt = 0;
+  let judging = 0;
+  let credited = 0;
+  let hits = 0;
+  let seenAt = 0;
+  let steadySince = 0;
+  let verdictUntil = 0;
 
   /* ---------- sound ---------- */
   let audio = null;
@@ -429,7 +443,7 @@
     setText($('hud-time'), clockText(Math.max(0, Math.ceil(plan.total - t))));
     setText($('hud-level'), segment.name);
     const done = movesDone(plan, t);
-    setText($('hud-moves'), `${done} / ${plan.moves}`);
+    setText($('hud-moves'), `${watching ? hits : done} / ${plan.moves}`);
 
     let punches = 0;
     for (const e of plan.events) {
@@ -439,6 +453,87 @@
     if (punches > hitsPlayed) hitSound();
     hitsPlayed = punches;
     music(segment.kind);
+  }
+
+  /* ---------- camera mode ---------- */
+  function verdict(text, good) {
+    const el = $('verdict');
+    setText(el, text);
+    el.dataset.good = good;
+    verdictUntil = clock + 0.9;
+  }
+  function score(t) {
+    const sample = camera.look(video, t);
+    if (sample) { tracker.add(sample); seenAt = t; }
+    const e = plan.events[judging];
+    if (e && t >= e.t - EARLY) {
+      const n = tracker.count(e, HIT_SPACING);
+      if (n > credited) {
+        hits += n - credited;
+        credited = n;
+        verdict(e.hits > 1 ? `${n} of ${e.hits}` : 'Hit!', true);
+      }
+      if (tracker.closed(e, HIT_SPACING, t)) {
+        if (!credited) verdict('Missed', false);
+        judging++;
+        credited = 0;
+      }
+    }
+    if (t > verdictUntil) setText($('verdict'), '');
+    setText($('cam-note'), t - seenAt > 1.5 ? 'Step back into view' : '');
+  }
+  function stopCamera() {
+    attempt++;
+    watching = false;
+    stage.dataset.watching = 'false';
+    camera.close(video);
+  }
+  async function prepareCamera() {
+    stopCamera();
+    const mine = attempt;
+    setMode('camera');
+    setText($('cam-status'), 'Loading the movement tracker. The first time takes a moment.');
+    try {
+      await camera.open(video);
+      if (mine !== attempt) { if (mode !== 'camera') camera.close(video); return; }
+      stage.dataset.watching = 'true';
+      await camera.load();
+      if (mine !== attempt) return;
+      watching = true;
+      steadySince = 0;
+    } catch (error) {
+      if (mine !== attempt) return;
+      stopCamera();
+      const blocked = error.name === 'NotAllowedError';
+      const missing = error.name === 'NotFoundError' || error.message === 'no camera';
+      setText($('cam-status'), blocked ? 'Camera access is blocked. Allow it in your browser, or play without the camera.'
+        : missing ? 'No camera found. You can play without one.'
+        : 'The movement tracker could not load. Check your connection, or play without the camera.');
+    }
+  }
+  // Waits until the player stands in view for a moment, then starts.
+  function checkPosition(now) {
+    const sample = camera.look(video, now / 1000);
+    if (sample === undefined) return;
+    const aspect = video.videoWidth / video.videoHeight;
+    let status = '';
+    if (!sample || !sample.arms[0] || !sample.arms[1]) status = 'Step back until the camera sees your head, shoulders and arms.';
+    else if (sample.width / aspect > 0.32) status = 'A little further back, please.';
+    else if (sample.y < 0.2) status = 'Tilt the camera up a little. You need room to jump.';
+    else if (sample.y > 0.7) status = 'Tilt the camera down a little. You need room to duck.';
+    if (status) { steadySince = 0; setText($('cam-status'), status); return; }
+    if (!steadySince) steadySince = now;
+    setText($('cam-status'), 'Got you. Stand still for a second.');
+    if (now - steadySince > 1500) start();
+  }
+  function begin() {
+    if (form.elements.camera.checked) {
+      if (form.elements.sound.checked) openAudio(); // needs the click
+      prepareCamera();
+    } else {
+      stopCamera();
+      start();
+    }
   }
 
   /* ---------- flow ---------- */
@@ -464,6 +559,10 @@
     spokenSegment = null;
     hitsPlayed = 0;
     beat = 0;
+    tracker.reset();
+    judging = credited = hits = seenAt = verdictUntil = 0;
+    setText($('verdict'), '');
+    setText($('hud-moves-label'), watching ? 'Hits' : 'Moves');
     if (settings.sound) openAudio();
     setMode('running');
     updateHud(clock);
@@ -481,13 +580,15 @@
     $('pause').focus({ preventScroll: true });
   }
   function toMenu() {
+    stopCamera();
     plan = demo;
     setMode('idle');
     $('start').focus({ preventScroll: true });
   }
   function finish() {
-    setText($('done-moves'), String(plan.moves));
-    setText($('done-minutes'), plan.minutes === 1 ? '1 minute' : `${plan.minutes} minutes`);
+    const length = plan.minutes === 1 ? '1 minute' : `${plan.minutes} minutes`;
+    setText($('done-result'), watching ? `You hit ${hits} of ${plan.moves} moves in ${length}.` : `You got through ${plan.moves} moves in ${length}.`);
+    stopCamera();
     setMode('done');
     say('Finish! Great work.');
     $('again').focus({ preventScroll: true });
@@ -500,9 +601,10 @@
     if (mode === 'running') {
       clock += dt;
       if (clock >= plan.total) { clock = plan.total - 0.01; finish(); }
-      else updateHud(clock);
+      else { if (watching) score(clock); updateHud(clock); }
       draw(clock, dt);
-    } else if (mode === 'idle') {
+    } else if (mode === 'idle' || mode === 'camera') {
+      if (mode === 'camera' && watching) checkPosition(now);
       if (!calm.matches) demoClock += dt;
       if (demoClock > demo.total - 25) demoClock = 27;
       draw(demoClock, dt);
@@ -510,10 +612,11 @@
     requestAnimationFrame(frame);
   }
 
-  form.addEventListener('submit', (e) => { e.preventDefault(); start(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); begin(); });
+  $('cam-skip').addEventListener('click', () => { stopCamera(); start(); });
   $('pause').addEventListener('click', pause);
   $('resume').addEventListener('click', resume);
-  $('again').addEventListener('click', () => start());
+  $('again').addEventListener('click', begin);
   document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', toMenu));
   if (document.fullscreenEnabled) {
     $('full').addEventListener('click', () => {

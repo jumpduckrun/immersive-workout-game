@@ -5,5 +5,5 @@
   "description": "Free immersive workout game for the browser: jump, duck, punch and sprint.",
   "license": "MIT",
   "homepage": "https://jumpduckrun.github.io/immersive-workout-game/",
-  "scripts": { "test": "node --test test/plan.test.js" }
+  "scripts": { "test": "node --test test/plan.test.js test/pose.test.js" }
 }
