@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Immersive Workout Game: Free, in Your Browser | Jump Duck Run</title>
+<meta name="description" content="Free immersive workout game for your browser. Jump, duck, punch and sprint through lava and ice. No equipment, no controller, no sign-up. 1 to 10 minutes.">
+<link rel="canonical" href="https://jumpduckrun.github.io/immersive-workout-game/">
+<link rel="icon" href="img/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="me" href="https://www.youtube.com/@jumpduckrun">
+<meta name="theme-color" content="#070a12">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jump Duck Run">
+<meta property="og:title" content="Immersive Workout Game: jump, duck, punch, run">
+<meta property="og:description" content="A free interactive workout in your browser. You are the controller.">
+<meta property="og:url" content="https://jumpduckrun.github.io/immersive-workout-game/">
+<meta property="og:image" content="https://jumpduckrun.github.io/immersive-workout-game/img/social-preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Jump Duck Run: a woman jumps a hurdle over lava, a man punches through a stone block on ice">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://jumpduckrun.github.io/immersive-workout-game/#app",
+      "name": "Immersive Workout Game",
+      "url": "https://jumpduckrun.github.io/immersive-workout-game/",
+      "description": "A free browser game that turns your living room into an interactive workout: jump, duck, sidestep, punch and sprint.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "image": "https://jumpduckrun.github.io/immersive-workout-game/img/social-preview.jpg",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "publisher": { "@id": "https://www.youtube.com/@jumpduckrun#org" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://www.youtube.com/@jumpduckrun#org",
+      "name": "Jump Duck Run",
+      "url": "https://www.youtube.com/@jumpduckrun",
+      "logo": "https://jumpduckrun.github.io/immersive-workout-game/img/icon-512.png",
+      "sameAs": ["https://www.youtube.com/@jumpduckrun"]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<main>
+  <div id="stage" data-mode="idle">
+    <canvas id="view" aria-hidden="true"></canvas>
+
+    <div class="layer menu">
+      <div class="menu-in">
+        <a class="brand" href="https://www.youtube.com/@jumpduckrun"><img src="img/icon-180.png" width="40" height="40" alt="">Jump Duck Run</a>
+        <h1>Immersive workout game</h1>
+        <p class="lead">Stand up, press start and move with the screen. You are the controller.</p>
+        <form id="setup">
+          <fieldset>
+            <legend>Minutes</legend>
+            <div class="seg">
+              <label><input type="radio" name="minutes" value="1"><span>1</span></label>
+              <label><input type="radio" name="minutes" value="3" checked><span>3</span></label>
+              <label><input type="radio" name="minutes" value="5"><span>5</span></label>
+              <label><input type="radio" name="minutes" value="10"><span>10</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Pace</legend>
+            <div class="seg">
+              <label><input type="radio" name="pace" value="easy"><span>Easy</span></label>
+              <label><input type="radio" name="pace" value="medium" checked><span>Medium</span></label>
+              <label><input type="radio" name="pace" value="hard"><span>Hard</span></label>
+            </div>
+          </fieldset>
+          <div class="checks">
+            <label><input type="checkbox" name="sound" checked>Music</label>
+            <label><input type="checkbox" name="voice" checked>Voice calls</label>
+          </div>
+          <button class="btn" id="start" type="submit">Start workout</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="layer hud">
+      <div class="hud-top">
+        <div class="stat"><small>Time left</small><span id="hud-time">3:00</span></div>
+        <div class="stat"><small>Level</small><span id="hud-level">Warm up</span></div>
+        <div class="stat"><small>Moves</small><span id="hud-moves">0</span></div>
+        <div class="tools">
+          <button class="btn quiet" id="full" type="button">Full screen</button>
+          <button class="btn quiet" id="pause" type="button">Pause</button>
+        </div>
+      </div>
+      <div id="cue" data-move="rest">
+        <div class="word" id="cue-word">Warm up</div>
+        <div id="cue-note"></div>
+        <div class="bar"><div id="cue-bar"></div></div>
+      </div>
+    </div>
+
+    <div class="layer paused">
+      <div class="word">Paused</div>
+      <div class="row">
+        <button class="btn" id="resume" type="button">Resume</button>
+        <button class="btn quiet" data-menu type="button">Quit workout</button>
+      </div>
+    </div>
+
+    <div class="layer done">
+      <div class="word">Finish!</div>
+      <p>You got through <strong id="done-moves">0</strong> moves in <strong id="done-minutes">3 minutes</strong>. Ready for a filmed mission? Midnight Express puts you on a runaway train.</p>
+      <div class="row">
+        <a class="btn" href="https://www.youtube.com/watch?v=RS16NU9ysAw">Play Midnight Express</a>
+        <button class="btn quiet" id="again" type="button">Run again</button>
+        <button class="btn quiet" data-menu type="button">Change settings</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="moves">
+    <h2>Five moves and a sprint</h2>
+    <p>Run in place between obstacles. Each call comes about a second and a half early, so you have time to react.</p>
+    <ul class="moves">
+      <li><span class="word" style="color:var(--fire)">Jump</span><p>Hop over the low hurdle. Land softly with bent knees.</p></li>
+      <li><span class="word" style="color:var(--ice)">Duck</span><p>Squat under the beam, chest up. Then stand and keep running.</p></li>
+      <li><span class="word" style="color:var(--yellow)">Step</span><p>Take one big step left or right, the way the arrow points.</p></li>
+      <li><span class="word" style="color:var(--red)">Punch</span><p>Break the block. On Medium and Hard they come in a series, so switch hands.</p></li>
+      <li><span class="word">Sprint</span><p>High knees for the last eight seconds of every level.</p></li>
+      <li><span class="word">Breathe</span><p>Every run opens with a warm-up and ends with a cool-down. Runs of 5 and 10 minutes add water breaks.</p></li>
+    </ul>
+  </section>
+
+  <section id="videos">
+    <h2>Filmed missions on YouTube</h2>
+    <p>This game is the small sibling of <a href="https://www.youtube.com/@jumpduckrun">Jump Duck Run, a YouTube channel of immersive workout games</a>. Same moves, with full worlds, music and a story.</p>
+    <ul class="videos">
+      <li><a href="https://www.youtube.com/watch?v=RS16NU9ysAw"><img src="https://i.ytimg.com/vi/RS16NU9ysAw/hq720.jpg" width="640" height="360" loading="lazy" alt=""><h3>Midnight Express: immersive workout game</h3><p>12 min. Punch, jump and dodge on a train.</p></a></li>
+      <li><a href="https://www.youtube.com/watch?v=kOPUMkLAqdY"><img src="https://i.ytimg.com/vi/kOPUMkLAqdY/hq720.jpg" width="640" height="360" loading="lazy" alt=""><h3>Ocean Run: immersive interactive warm-up</h3><p>10 min. Collect 30 stars under the sea.</p></a></li>
+      <li><a href="https://www.youtube.com/watch?v=q0-uYri0kIo"><img src="https://i.ytimg.com/vi/q0-uYri0kIo/hq720.jpg" width="640" height="360" loading="lazy" alt=""><h3>Dino Run: jungle to volcano</h3><p>10 min. A POV run with dinosaurs.</p></a></li>
+      <li><a href="https://www.youtube.com/watch?v=x5qBOlWhegc"><img src="https://i.ytimg.com/vi/x5qBOlWhegc/hq720.jpg" width="640" height="360" loading="lazy" alt=""><h3>Christmas Run: holiday cardio</h3><p>11 min. Find all 15 stars.</p></a></li>
+    </ul>
+    <a class="btn quiet" href="https://www.youtube.com/@jumpduckrun?sub_confirmation=1">Subscribe on YouTube</a>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Do I need any equipment?</summary><p>No. You need about two metres of clear floor and shoes with grip. A laptop or a TV browser is easier to follow than a phone.</p></details>
+      <details><summary>Does it track my body or use the camera?</summary><p>No. The screen calls the moves and you do them. The game has no camera, account or analytics of its own. Video thumbnails load from YouTube.</p></details>
+      <details><summary>Can two people do the same run?</summary><p>Yes. Add a seed to the address and everyone gets the same obstacles: <code>?minutes=5&amp;pace=hard&amp;seed=42</code></p></details>
+      <details><summary>Can I use it in class or at the gym?</summary><p>Yes. The code is open source under the MIT license, so you can also host your own copy. One-minute runs on Easy work well as a brain break.</p></details>
+      <details><summary>Is it safe for me?</summary><p>Go at your own pace and swap jumps for a march if you need to. Stop if you feel pain or dizziness, and ask a doctor first if you have a health condition.</p></details>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>Made by <a href="https://www.youtube.com/@jumpduckrun">Jump Duck Run</a>. The <a href="https://github.com/jumpduckrun/immersive-workout-game">source code is on GitHub</a>.</p>
+</footer>
+<script src="js/plan.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
